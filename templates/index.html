@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SafeRoute — Safe Navigation for Women</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #14171f;
+      --panel: #1c2030;
+      --panel-light: #252b3d;
+      --accent: #ff5d73;
+      --accent-soft: #ff5d731a;
+      --safe: #3ddc97;
+      --moderate: #ffc857;
+      --risky: #ff9f5a;
+      --unsafe: #ff5d5d;
+      --text: #e8eaf0;
+      --text-dim: #8a90a6;
+      --border: #2c3247;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ---------- Header ---------- */
+    header {
+      background: var(--panel);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo { display: flex; align-items: center; gap: 12px; }
+
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent), #ff8a9b);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo h1 { font-size: 19px; font-weight: 600; }
+    .logo p { font-size: 12px; color: var(--text-dim); }
+
+    .sos-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 0 0 0 rgba(255,93,115,0.5);
+      animation: pulse-sos 2s infinite;
+      transition: transform 0.15s;
+    }
+    .sos-btn:active { transform: scale(0.96); }
+
+    @keyframes pulse-sos {
+      0%   { box-shadow: 0 0 0 0 rgba(255,93,115,0.5); }
+      70%  { box-shadow: 0 0 0 14px rgba(255,93,115,0); }
+      100% { box-shadow: 0 0 0 0 rgba(255,93,115,0); }
+    }
+
+    /* ---------- Layout ---------- */
+    .main {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 0;
+      height: calc(100vh - 73px);
+    }
+
+    .sidebar {
+      background: var(--panel);
+      padding: 20px;
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+    }
+
+    .map-area { position: relative; }
+    #map { width: 100%; height: 100%; background: #0d1018; }
+
+    /* ---------- Cards ---------- */
+    .card {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card h3 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button.action {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+    button.action:hover { filter: brightness(1.1); }
+    button.action.secondary {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* ---------- Score Display ---------- */
+    .score-display {
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .score-number {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .score-label {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .level-badge {
+      display: inline-block;
+      padding: 4px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .level-Safe     { background: #3ddc9722; color: var(--safe); }
+    .level-Moderate { background: #ffc85722; color: var(--moderate); }
+    .level-Risky    { background: #ff9f5a22; color: var(--risky); }
+    .level-Unsafe   { background: #ff5d5d22; color: var(--unsafe); }
+
+    .factor-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .factor-row:last-child { border: none; }
+
+    .factor-bar {
+      flex: 1;
+      height: 6px;
+      background: var(--bg);
+      border-radius: 3px;
+      margin: 0 10px;
+      overflow: hidden;
+    }
+    .factor-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width 0.4s;
+    }
+
+    /* ---------- Tabs ---------- */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dim);
+      transition: all 0.15s;
+    }
+    .tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ---------- Contact rows ---------- */
+    .contact-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .contact-row input { margin-bottom: 0; }
+
+    /* ---------- Floating panels on map ---------- */
+    .map-overlay {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      max-width: 280px;
+      z-index: 10;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      margin: 6px 0;
+      color: var(--text-dim);
+    }
+    .legend-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--panel-light);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px 24px;
+      font-size: 14px;
+      z-index: 100;
+      transition: transform 0.3s;
+      max-width: 90%;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ---------- Map placeholder (no API key) ---------- */
+    .map-placeholder {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      color: var(--text-dim);
+      gap: 12px;
+      text-align: center;
+      padding: 20px;
+    }
+    .map-placeholder code {
+      background: var(--panel);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--accent);
+    }
+
+    @media (max-width: 900px) {
+      .main { grid-template-columns: 1fr; height: auto; }
+      .map-area { height: 400px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">&#128737;</div>
+      <div>
+        <h1>SafeRoute</h1>
+        <p>AI-powered safe navigation</p>
+      </div>
+    </div>
+    <button class="sos-btn" onclick="triggerSOS()">SOS</button>
+  </header>
+
+  <div class="main">
+
+    <div class="sidebar">
+
+      <div class="tabs">
+        <div class="tab active" data-tab="route">Route</div>
+        <div class="tab" data-tab="report">Report</div>
+        <div class="tab" data-tab="contacts">Contacts</div>
+      </div>
+
+      <div class="tab-content active" id="tab-route">
+
+        <div class="card">
+          <h3>Plan your journey</h3>
+
+          <label>From (latitude, longitude)</label>
+          <input type="text" id="fromInput" placeholder="28.6139, 77.2090" value="28.6139, 77.2090"/>
+
+          <label>To (latitude, longitude)</label>
+          <input type="text" id="toInput" placeholder="28.5921, 77.0460" value="28.5921, 77.0460"/>
+
+          <label>Time of travel</label>
+          <select id="timeSelect">
+            <option value="">Auto-detect (current time)</option>
+            <option value="day">Day</option>
+            <option value="night">Night</option>
+          </select>
+
+          <button class="action" onclick="checkRouteSafety()">Check safety score</button>
+        </div>
+
+        <div class="card" id="scoreCard" style="display:none;">
+          <h3>Safety analysis</h3>
+          <div class="score-display">
+            <div class="score-number" id="scoreNumber">--</div>
+            <div class="score-label">out of 100</div>
+            <div class="level-badge" id="levelBadge">--</div>
+          </div>
+
+          <div id="factorsList"></div>
+
+          <div id="riskyPointInfo" style="margin-top:12px; font-size:12px; color:var(--text-dim);"></div>
+        </div>
+
+        <div class="card">
+          <h3>Quick locations (Delhi NCR demo)</h3>
+          <button class="action secondary" style="margin-bottom:8px;" onclick="useLocation('28.6139,77.2090','28.6304,77.2177')">Connaught Place &#8594; Civil Lines</button>
+          <button class="action secondary" style="margin-bottom:8px;" onclick="useLocation('28.6139,77.2090','28.5921,77.0460')">CP &#8594; Vasant Kunj</button>
+          <button class="action secondary" onclick="useLocation('28.5800,77.1900','28.6850,77.2200')">Hauz Khas &#8594; GTB Nagar</button>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-report">
+        <div class="card">
+          <h3>Report an unsafe area</h3>
+
+          <label>Latitude, Longitude</label>
+          <input type="text" id="reportLocation" placeholder="28.6139, 77.2090"/>
+          <button class="action secondary" style="margin-bottom:12px;" onclick="useCurrentLocationForReport()">Use my current location</button>
+
+          <label>Type of issue</label>
+          <select id="reportType">
+            <option value="poor_lighting">Poor street lighting</option>
+            <option value="harassment">Harassment incident</option>
+            <option value="suspicious_activity">Suspicious activity</option>
+            <option value="isolated_area">Isolated / deserted area</option>
+            <option value="other">Other</option>
+          </select>
+
+          <label>Severity (1 = minor, 10 = severe)</label>
+          <input type="number" id="reportSeverity" min="1" max="10" value="5"/>
+
+          <label>Description</label>
+          <input type="text" id="reportDescription" placeholder="Briefly describe what happened..."/>
+
+          <button class="action" onclick="submitReport()">Submit report</button>
+        </div>
+
+        <div class="card">
+          <h3>Why report?</h3>
+          <p style="font-size:13px; color:var(--text-dim); line-height:1.6;">
+            Your reports directly improve the safety score for everyone.
+            Reports are anonymous and help identify patterns in unsafe areas
+            that official crime data might miss.
+          </p>
+        </div>
+      </div>
+
+      <div class="tab-content" id="tab-contacts">
+        <div class="card">
+          <h3>Emergency contacts</h3>
+          <p style="font-size:12px; color:var(--text-dim); margin-bottom:12px;">
+            These contacts will be alerted with your live location when you press SOS.
+          </p>
+
+          <div id="contactsList"></div>
+
+          <button class="action secondary" onclick="addContactRow()">+ Add contact</button>
+          <button class="action" style="margin-top:10px;" onclick="saveContacts()">Save contacts</button>
+        </div>
+
+        <div class="card">
+          <h3>Live location sharing</h3>
+          <p style="font-size:13px; color:var(--text-dim); margin-bottom:12px;">
+            Share your live location with trusted contacts for the duration of your journey.
+          </p>
+          <button class="action secondary" id="shareBtn" onclick="toggleLiveShare()">Start sharing location</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="map-area">
+      <div id="map"></div>
+
+      <div class="map-overlay">
+        <strong style="font-size:13px;">Map legend</strong>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--safe);"></div> Safe area (75-100)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--moderate);"></div> Moderate (50-74)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--risky);"></div> Risky (25-49)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--unsafe);"></div> Unsafe (0-24)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent);"></div> Community report</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ============================================================
+    // TAB SWITCHING
+    // ============================================================
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    // ============================================================
+    // TOAST NOTIFICATIONS
+    // ============================================================
+    function showToast(message, duration = 3500) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), duration);
+    }
+
+    // ============================================================
+    // PARSE "lat, lon" STRING
+    // ============================================================
+    function parseLatLon(str) {
+      const parts = str.split(',').map(s => parseFloat(s.trim()));
+      if (parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
+      return parts;
+    }
+
+    function useLocation(from, to) {
+      document.getElementById('fromInput').value = from;
+      document.getElementById('toInput').value = to;
+    }
+
+    // ============================================================
+    // GENERATE INTERMEDIATE WAYPOINTS (simple straight-line interpolation)
+    // ============================================================
+    function generateWaypoints(from, to, steps = 5) {
+      const points = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const lat = from[0] + (to[0] - from[0]) * t;
+        const lon = from[1] + (to[1] - from[1]) * t;
+        points.push([lat, lon]);
+      }
+      return points;
+    }
+
+    // ============================================================
+    // CHECK ROUTE SAFETY
+    // ============================================================
+    async function checkRouteSafety() {
+      const from = parseLatLon(document.getElementById('fromInput').value);
+      const to = parseLatLon(document.getElementById('toInput').value);
+      const timePeriod = document.getElementById('timeSelect').value || null;
+
+      if (!from || !to) {
+        showToast('Please enter valid coordinates as "lat, lon"');
+        return;
+      }
+
+      const waypoints = generateWaypoints(from, to, 5);
+
+      try {
+        const res = await fetch('/api/route-safety', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ waypoints, time_period: timePeriod })
+        });
+        const data = await res.json();
+        displayScore(data);
+        plotRoute(waypoints, data);
+      } catch (e) {
+        showToast('Could not reach server. Is app.py running?');
+      }
+    }
+
+    function displayScore(data) {
+      document.getElementById('scoreCard').style.display = 'block';
+
+      const score = data.overall_score;
+      document.getElementById('scoreNumber').textContent = score;
+
+      const colors = { Safe: '#3ddc97', Moderate: '#ffc857', Risky: '#ff9f5a', Unsafe: '#ff5d5d' };
+      document.getElementById('scoreNumber').style.color = colors[data.level] || '#fff';
+
+      const badge = document.getElementById('levelBadge');
+      badge.textContent = data.level;
+      badge.className = 'level-badge level-' + data.level;
+
+      // Most risky point info
+      const risky = data.most_risky_point;
+      document.getElementById('riskyPointInfo').innerHTML =
+        `<strong>Most risky stretch:</strong> score ${risky.score}/100 (${risky.level}) ` +
+        `near (${risky.latitude.toFixed(4)}, ${risky.longitude.toFixed(4)})`;
+
+      // Build factor breakdown from average of segments (approximation using overall)
+      const factorsList = document.getElementById('factorsList');
+      factorsList.innerHTML = '';
+
+      const segmentInfo = `Average score: ${data.average_score} | Minimum: ${data.minimum_score} | Segments analysed: ${data.segments.length}`;
+      const row = document.createElement('div');
+      row.style.fontSize = '12px';
+      row.style.color = 'var(--text-dim)';
+      row.style.marginTop = '8px';
+      row.textContent = segmentInfo;
+      factorsList.appendChild(row);
+    }
+
+    // ============================================================
+    // MAP RENDERING (Canvas-based, no API key needed for demo)
+    // ============================================================
+    function plotRoute(waypoints, scoreData) {
+      const mapDiv = document.getElementById('map');
+      mapDiv.innerHTML = '<canvas id="routeCanvas"></canvas>';
+
+      const canvas = document.getElementById('routeCanvas');
+      const rect = mapDiv.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0d1018';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Find bounds
+      const lats = waypoints.map(p => p[0]);
+      const lons = waypoints.map(p => p[1]);
+      const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+      const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+
+      const padding = 60;
+      const toXY = (lat, lon) => {
+        const x = padding + ((lon - minLon) / (maxLon - minLon || 1)) * (canvas.width - 2*padding);
+        const y = canvas.height - padding - ((lat - minLat) / (maxLat - minLat || 1)) * (canvas.height - 2*padding);
+        return [x, y];
+      };
+
+      const colors = { Safe: '#3ddc97', Moderate: '#ffc857', Risky: '#ff9f5a', Unsafe: '#ff5d5d' };
+
+      // Draw segments with color based on safety
+      for (let i = 0; i < waypoints.length - 1; i++) {
+        const [x1, y1] = toXY(waypoints[i][0], waypoints[i][1]);
+        const [x2, y2] = toXY(waypoints[i+1][0], waypoints[i+1][1]);
+
+        const segScore = scoreData.segments[i] ? scoreData.segments[i].level : 'Moderate';
+
+        ctx.strokeStyle = colors[segScore] || '#888';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // Draw points
+      waypoints.forEach((p, i) => {
+        const [x, y] = toXY(p[0], p[1]);
+        const seg = scoreData.segments[i];
+        const color = colors[seg ? seg.level : 'Moderate'] || '#fff';
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, i === 0 || i === waypoints.length-1 ? 9 : 6, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#0d1018';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      // Labels for start/end
+      ctx.fillStyle = '#e8eaf0';
+      ctx.font = '13px Segoe UI';
+      const [sx, sy] = toXY(waypoints[0][0], waypoints[0][1]);
+      const [ex, ey] = toXY(waypoints[waypoints.length-1][0], waypoints[waypoints.length-1][1]);
+      ctx.fillText('Start', sx + 12, sy - 8);
+      ctx.fillText('Destination', ex + 12, ey - 8);
+    }
+
+    // ============================================================
+    // SOS POPUP IMPLEMENTATION
+    // ============================================================
+    function triggerSOS() {
+      if (!navigator.geolocation) {
+        sendSOS(28.6139, 77.2090);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => sendSOS(pos.coords.latitude, pos.coords.longitude),
+        () => sendSOS(28.6139, 77.2090)
+      );
+    }
+
+    async function sendSOS(lat, lon) {
+      try {
+        const res = await fetch('/api/sos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: getUserId(), latitude: lat, longitude: lon })
+        });
+        const data = await res.json();
+        showSOSPopup(data);
+      } catch (e) {
+        showToast('SOS could not be sent. Check connection.');
+      }
+    }
+
+    function showSOSPopup(data) {
+      const overlay = document.createElement('div');
+      overlay.id = 'sosPopupOverlay';
+      overlay.style.cssText = `
+        position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.7); z-index: 1000;
+        display: flex; align-items: center; justify-content: center;
+      `;
+
+      let contactsHtml = '';
+      if (data.contacts && data.contacts.length > 0) {
+        data.contacts.forEach(c => {
+          contactsHtml += `
+            <a href="${c.whatsapp_link}" target="_blank" style="
+              display: flex; align-items: center; justify-content: space-between;
+              background: #25D36622; border: 1px solid #25D366;
+              padding: 12px 16px; border-radius: 8px; margin-bottom: 8px;
+              text-decoration: none; color: var(--text);">
+              <span>Send to <strong>${c.name}</strong></span>
+              <span style="color:#25D366; font-weight:600;">WhatsApp &rarr;</span>
+            </a>
+          `;
+        });
+      } else {
+        contactsHtml = `
+          <p style="color: var(--text-dim); font-size: 13px; margin-bottom: 12px;">
+            No emergency contacts saved yet. Go to "Contacts" tab to add some.
+          </p>
+        `;
+      }
+
+      overlay.innerHTML = `
+        <div style="background: var(--panel); border: 2px solid var(--accent);
+                    border-radius: 16px; padding: 24px; max-width: 400px; width: 90%;">
+          <div style="text-align:center; margin-bottom: 16px;">
+            <div style="font-size: 40px;">&#128680;</div>
+            <h2 style="margin: 8px 0 4px; color: var(--accent);">SOS Sent!</h2>
+            <p style="font-size: 12px; color: var(--text-dim);">${data.timestamp || new Date().toLocaleString()}</p>
+          </div>
+
+          <div style="background: var(--bg); border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+            <p style="font-size: 12px; color: var(--text-dim); margin-bottom: 4px;">Your location:</p>
+            <a href="${data.location_link || '#'}" target="_blank" style="color: var(--accent); font-size: 13px;">
+              ${data.location ? data.location.latitude.toFixed(5) : '--'}, ${data.location ? data.location.longitude.toFixed(5) : '--'} &rarr; Open in Maps
+            </a>
+          </div>
+
+          <p style="font-size: 13px; color: var(--text-dim); margin-bottom: 8px;">
+            Tap to alert your emergency contacts:
+          </p>
+          ${contactsHtml}
+
+          <button class="action secondary" style="margin-top: 12px;"
+                  onclick="document.getElementById('sosPopupOverlay').remove()">
+            Close
+          </button>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+    }
+
+    // ============================================================
+    // USER ID (simple local identifier for demo)
+    // ============================================================
+    function getUserId() {
+      let id = localStorage_fallback('saferoute_user_id');
+      if (!id) {
+        id = 'user_' + Math.random().toString(36).substring(2, 10);
+        localStorage_fallback('saferoute_user_id', id);
+      }
+      return id;
+    }
+
+    const _memStore = {};
+    function localStorage_fallback(key, value) {
+      if (value !== undefined) { _memStore[key] = value; return value; }
+      return _memStore[key];
+    }
+
+    // ============================================================
+    // COMMUNITY REPORTS
+    // ============================================================
+    function useCurrentLocationForReport() {
+      if (!navigator.geolocation) {
+        showToast('Geolocation not available, please type manually');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('reportLocation').value =
+          `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+      });
+    }
+
+    async function submitReport() {
+      const loc = parseLatLon(document.getElementById('reportLocation').value);
+      if (!loc) {
+        showToast('Please enter a valid location');
+        return;
+      }
+
+      const payload = {
+        latitude: loc[0],
+        longitude: loc[1],
+        report_type: document.getElementById('reportType').value,
+        severity: parseInt(document.getElementById('reportSeverity').value),
+        description: document.getElementById('reportDescription').value
+      };
+
+      try {
+        const res = await fetch('/api/report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        showToast(data.message);
+        document.getElementById('reportDescription').value = '';
+      } catch (e) {
+        showToast('Could not submit report. Check connection.');
+      }
+    }
+
+    // ============================================================
+    // EMERGENCY CONTACTS
+    // ============================================================
+    function addContactRow(name = '', phone = '') {
+      const list = document.getElementById('contactsList');
+      const row = document.createElement('div');
+      row.className = 'contact-row';
+      row.innerHTML = `
+        <input type="text" placeholder="Name" class="contact-name" value="${name}"/>
+        <input type="text" placeholder="Phone number" class="contact-phone" value="${phone}"/>
+      `;
+      list.appendChild(row);
+    }
+
+    async function saveContacts() {
+      const names = document.querySelectorAll('.contact-name');
+      const phones = document.querySelectorAll('.contact-phone');
+
+      const contacts = [];
+      names.forEach((n, i) => {
+        if (n.value.trim()) {
+          contacts.push({ name: n.value.trim(), phone: phones[i].value.trim() });
+        }
+      });
+
+      try {
+        await fetch('/api/emergency-contacts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: getUserId(), contacts })
+        });
+        showToast('Emergency contacts saved');
+      } catch (e) {
+        showToast('Could not save contacts. Check connection.');
+      }
+    }
+
+    // ============================================================
+    // LIVE LOCATION SHARING (simulated)
+    // ============================================================
+    let sharing = false;
+    let watchId = null;
+
+    function toggleLiveShare() {
+      const btn = document.getElementById('shareBtn');
+      sharing = !sharing;
+
+      if (sharing) {
+        btn.textContent = 'Stop sharing location';
+        btn.style.background = 'var(--accent)';
+        btn.style.color = 'white';
+
+        if (navigator.geolocation) {
+          watchId = navigator.geolocation.watchPosition(pos => {
+            console.log('Live location:', pos.coords.latitude, pos.coords.longitude);
+          });
+        }
+        showToast('Live location sharing started with your emergency contacts');
+      } else {
+        btn.textContent = 'Start sharing location';
+        btn.style.background = '';
+        btn.style.color = '';
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        showToast('Live location sharing stopped');
+      }
+    }
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    
+    // Server se pehle se saved contacts load karne ke liye async check
+    window.addEventListener('load', async () => {
+      const userId = getUserId();
+      try {
+        const res = await fetch(`/api/emergency-contacts/${userId}`);
+        const data = await res.json();
+        const list = document.getElementById('contactsList');
+        
+        if (data.contacts && data.contacts.length > 0) {
+          list.innerHTML = '';
+          data.contacts.forEach(c => addContactRow(c.name, c.phone));
+        } else {
+          addContactRow();
+        }
+      } catch (e) {
+        addContactRow();
+      }
+
+      // Initial Canvas State Display logic
+      document.getElementById('map').innerHTML = `
+        <div class="map-placeholder">
+          <div style="font-size:40px;">&#128506;</div>
+          <p>Enter a route and click "Check safety score"<br/>to see the route plotted here.</p>
+          <p style="font-size:11px; margin-top:8px;">
+            For production, replace this canvas with<br/>
+            <code>Google Maps JavaScript API</code> using your API key.
+          </p>
+        </div>
+      `;
+    });
+  </script>
+
+</body>
+</html>
